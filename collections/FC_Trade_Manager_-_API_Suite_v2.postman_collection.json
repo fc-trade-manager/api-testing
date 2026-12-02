@@ -1,0 +1,1589 @@
+{
+  "info": {
+    "_postman_id": "5b7b56fc-0de8-41c9-b8dd-3c314f8e9ab0",
+    "name": "FC Trade Manager - API Suite v2",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "52880775",
+    "_collection_link": "https://go.postman.co/collection/52880775-5b7b56fc-0de8-41c9-b8dd-3c314f8e9ab0?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Authentication (AUT)",
+      "item": [
+        {
+          "name": "API-AUT-01 - Register valid user",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const suffix = `${Date.now()}_${pm.variables.replaceIn(\"{{$randomInt}}\")}`;",
+                  "const email = `user_${suffix}@test.com`;",
+                  "const username = `u_${pm.variables.replaceIn(\"{{$randomInt}}\")}`.slice(0, 18);",
+                  "const displayName = `QA User ${pm.variables.replaceIn(\"{{$randomInt}}\")}`;",
+                  "const password = \"TestPassword123!\";",
+                  "",
+                  "pm.environment.set(\"autEmail\", email);",
+                  "pm.environment.set(\"autUsername\", username);",
+                  "pm.environment.set(\"autDisplayName\", displayName);",
+                  "pm.environment.set(\"autPassword\", password);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const assertCommonResponse = (expectedStatus, checkErrorMessage = false) => {",
+                  "  pm.test(\"Status code is \" + expectedStatus, () => {",
+                  "    pm.response.to.have.status(expectedStatus);",
+                  "  });",
+                  "",
+                  "  pm.test(\"Response time is under 1000ms\", () => {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "  });",
+                  "",
+                  "  if (checkErrorMessage) {",
+                  "    pm.test(\"Error response contains message string\", () => {",
+                  "      const body = pm.response.json();",
+                  "      pm.expect(body).to.be.an(\"object\");",
+                  "      pm.expect(body.message).to.be.a(\"string\").and.not.be.empty;",
+                  "    });",
+                  "  }",
+                  "};",
+                  "",
+                  "assertCommonResponse(200, false);",
+                  "",
+                  "const data = pm.response.json();",
+                  "",
+                  "pm.test(\"API-AUT-01 - Returns auth tokens, expiresAt, and lowercase username\", () => {",
+                  "  pm.expect(data.token).to.be.a(\"string\").and.not.be.empty;",
+                  "  pm.expect(data.refreshToken).to.be.a(\"string\").and.not.be.empty;",
+                  "  pm.expect(data.expiresAt).to.be.a(\"string\").and.not.be.empty;",
+                  "  pm.expect(data.username).to.be.a(\"string\");",
+                  "  pm.expect(data.username).to.eql(data.username.toLowerCase());",
+                  "});",
+                  "",
+                  "pm.environment.set(\"token\", data.token);",
+                  "pm.environment.set(\"refreshToken\", data.refreshToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"{{autEmail}}\",\r\n  \"password\": \"{{autPassword}}\",\r\n  \"username\": \"{{autUsername}}\",\r\n  \"displayName\": \"{{autDisplayName}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-AUT-02 - Register duplicate email or username",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"autUniqueSuffix\", pm.variables.replaceIn(\"{{$randomInt}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const assertCommonResponse = (expectedStatus, checkErrorMessage = false) => {",
+                  "  pm.test(\"Status code is \" + expectedStatus, () => {",
+                  "    pm.response.to.have.status(expectedStatus);",
+                  "  });",
+                  "",
+                  "  pm.test(\"Response time is under 1000ms\", () => {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "  });",
+                  "",
+                  "  if (checkErrorMessage) {",
+                  "    pm.test(\"Error response contains message string\", () => {",
+                  "      const body = pm.response.json();",
+                  "      pm.expect(body).to.be.an(\"object\");",
+                  "      pm.expect(body.message).to.be.a(\"string\").and.not.be.empty;",
+                  "    });",
+                  "  }",
+                  "};",
+                  "",
+                  "assertCommonResponse(400, true);",
+                  "",
+                  "pm.test(\"API-AUT-02 - Rejects duplicate email with clear message\", () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.message.toLowerCase()).to.satisfy(",
+                  "    (msg) => msg.includes(\"email\") || msg.includes(\"already\") || msg.includes(\"exists\") || msg.includes(\"uso\") || msg.includes(\"cadastr\")",
+                  "  );",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"{{autEmail}}\",\r\n  \"password\": \"{{autPassword}}\",\r\n  \"username\": \"u_dup_{{autUniqueSuffix}}\",\r\n  \"displayName\": \"Duplicate Test\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-AUT-03-1 - Register with invalid username",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"autInvalidUserEmail\", `invalid_${Date.now()}@test.com`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const assertCommonResponse = (expectedStatus, checkValidationErrors = false) => {",
+                  "  pm.test(\"Status code is \" + expectedStatus, () => {",
+                  "    pm.response.to.have.status(expectedStatus);",
+                  "  });",
+                  "",
+                  "  pm.test(\"Response time is under 1000ms\", () => {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "  });",
+                  "",
+                  "  if (checkValidationErrors) {",
+                  "    pm.test(\"Error response contains validation errors\", () => {",
+                  "      const body = pm.response.json();",
+                  "      pm.expect(body).to.be.an(\"object\");",
+                  "      pm.expect(body.errors).to.be.an(\"object\");",
+                  "      pm.expect(Object.keys(body.errors).length).to.be.above(0);",
+                  "    });",
+                  "  }",
+                  "};",
+                  "",
+                  "assertCommonResponse(400, true);",
+                  "",
+                  "pm.test(\"API-AUT-03 - Rejects invalid username format\", () => {",
+                  "  const body = pm.response.json();",
+                  "  const errorsText = JSON.stringify(body.errors).toLowerCase();",
+                  "  pm.expect(errorsText).to.satisfy(",
+                  "    (str) => str.includes(\"username\") || str.includes(\"user\")",
+                  "  );",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"{{autInvalidUserEmail}}\",\r\n  \"password\": \"{{autPassword}}\",\r\n  \"username\": \"bad username!\",\r\n  \"displayName\": \"Invalid User\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-AUT-03-2 - Login with wrong password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const assertCommonResponse = (expectedStatus, checkErrorMessage = false) => {",
+                  "  pm.test(\"Status code is \" + expectedStatus, () => {",
+                  "    pm.response.to.have.status(expectedStatus);",
+                  "  });",
+                  "",
+                  "  pm.test(\"Response time is under 1000ms\", () => {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "  });",
+                  "",
+                  "  if (checkErrorMessage) {",
+                  "    pm.test(\"Error response contains message string\", () => {",
+                  "      const body = pm.response.json();",
+                  "      pm.expect(body).to.be.an(\"object\");",
+                  "      pm.expect(body.message).to.be.a(\"string\").and.not.be.empty;",
+                  "    });",
+                  "  }",
+                  "};",
+                  "",
+                  "assertCommonResponse(401, true);",
+                  "",
+                  "pm.test(\"API-AUT-03 - Rejects login with wrong password\", () => {",
+                  "  pm.expect(pm.response.json().message).to.be.a(\"string\").and.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"{{autEmail}}\",\r\n  \"password\": \"WrongPassword999!\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-AUT-04 - Refresh with valid token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const assertCommonResponse = (expectedStatus, checkErrorMessage = false) => {",
+                  "  pm.test(\"Status code is \" + expectedStatus, () => {",
+                  "    pm.response.to.have.status(expectedStatus);",
+                  "  });",
+                  "",
+                  "  pm.test(\"Response time is under 1000ms\", () => {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "  });",
+                  "",
+                  "  if (checkErrorMessage) {",
+                  "    pm.test(\"Error response contains message string\", () => {",
+                  "      const body = pm.response.json();",
+                  "      pm.expect(body).to.be.an(\"object\");",
+                  "      pm.expect(body.message).to.be.a(\"string\").and.not.be.empty;",
+                  "    });",
+                  "  }",
+                  "};",
+                  "",
+                  "assertCommonResponse(200, false);",
+                  "",
+                  "const data = pm.response.json();",
+                  "const oldRefresh = pm.environment.get(\"previousRefreshToken\");",
+                  "",
+                  "pm.test(\"API-AUT-04 - Returns new token pair with rotated refreshToken\", () => {",
+                  "  pm.expect(data.token).to.be.a(\"string\").and.not.be.empty;",
+                  "  pm.expect(data.refreshToken).to.be.a(\"string\").and.not.be.empty;",
+                  "  pm.expect(data.expiresAt).to.be.a(\"string\").and.not.be.empty;",
+                  "  pm.expect(data.refreshToken).to.not.eql(oldRefresh);",
+                  "});",
+                  "",
+                  "pm.environment.set(\"token\", data.token);",
+                  "pm.environment.set(\"refreshToken\", data.refreshToken);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"previousRefreshToken\", pm.environment.get(\"refreshToken\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"refreshToken\": \"{{refreshToken}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "refresh"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-AUT-05 - Reuse rotated refresh token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const assertCommonResponse = (expectedStatus, checkErrorMessage = false) => {",
+                  "  pm.test(\"Status code is \" + expectedStatus, () => {",
+                  "    pm.response.to.have.status(expectedStatus);",
+                  "  });",
+                  "",
+                  "  pm.test(\"Response time is under 1000ms\", () => {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "  });",
+                  "",
+                  "  if (checkErrorMessage) {",
+                  "    pm.test(\"Error response contains message string\", () => {",
+                  "      const body = pm.response.json();",
+                  "      pm.expect(body).to.be.an(\"object\");",
+                  "      pm.expect(body.message).to.be.a(\"string\").and.not.be.empty;",
+                  "    });",
+                  "  }",
+                  "};",
+                  "",
+                  "assertCommonResponse(401, true);",
+                  "",
+                  "const newestRefreshToken = pm.environment.get(\"refreshToken\");",
+                  "const baseUrl = pm.environment.get(\"baseUrl\");",
+                  "",
+                  "pm.test(\"API-AUT-05 - Reusing rotated token fails and revokes newest refresh token\", (done) => {",
+                  "  pm.sendRequest(",
+                  "    {",
+                  "      url: `${baseUrl}/api/auth/refresh`,",
+                  "      method: \"POST\",",
+                  "      header: { \"Content-Type\": \"application/json\" },",
+                  "      body: {",
+                  "        mode: \"raw\",",
+                  "        raw: JSON.stringify({ refreshToken: newestRefreshToken })",
+                  "      }",
+                  "    },",
+                  "    (err, res) => {",
+                  "      pm.expect(err).to.be.null;",
+                  "      pm.expect(res.code).to.eql(401);",
+                  "      done();",
+                  "    }",
+                  "  );",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"refreshToken\": \"{{previousRefreshToken}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "refresh"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-AUT-06 - Refresh with forged token",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"autForgedToken\", `forged_token_${Date.now()}_${pm.variables.replaceIn(\"{{$randomUUID}}\")}`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const assertCommonResponse = (expectedStatus, checkErrorMessage = false) => {",
+                  "  pm.test(\"Status code is \" + expectedStatus, () => {",
+                  "    pm.response.to.have.status(expectedStatus);",
+                  "  });",
+                  "",
+                  "  pm.test(\"Response time is under 1000ms\", () => {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "  });",
+                  "",
+                  "  if (checkErrorMessage) {",
+                  "    pm.test(\"Error response contains message string\", () => {",
+                  "      const body = pm.response.json();",
+                  "      pm.expect(body).to.be.an(\"object\");",
+                  "      pm.expect(body.message).to.be.a(\"string\").and.not.be.empty;",
+                  "    });",
+                  "  }",
+                  "};",
+                  "",
+                  "assertCommonResponse(401, true);",
+                  "",
+                  "pm.test(\"API-AUT-06 - Rejects forged/unknown refresh token\", () => {",
+                  "  pm.expect(pm.response.json().message).to.be.a(\"string\").and.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"refreshToken\": \"{{autForgedToken}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "refresh"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-AUT-07-1 - Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const assertCommonResponse = (expectedStatus, checkErrorMessage = false) => {",
+                  "  pm.test(\"Status code is \" + expectedStatus, () => {",
+                  "    pm.response.to.have.status(expectedStatus);",
+                  "  });",
+                  "",
+                  "  pm.test(\"Response time is under 1000ms\", () => {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "  });",
+                  "",
+                  "  if (checkErrorMessage) {",
+                  "    pm.test(\"Error response contains message string\", () => {",
+                  "      const body = pm.response.json();",
+                  "      pm.expect(body).to.be.an(\"object\");",
+                  "      pm.expect(body.message).to.be.a(\"string\").and.not.be.empty;",
+                  "    });",
+                  "  }",
+                  "};",
+                  "",
+                  "assertCommonResponse(204, false);",
+                  "",
+                  "pm.test(\"API-AUT-07 - Logout returns 204 with empty body\", () => {",
+                  "  pm.expect(pm.response.text()).to.eql(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"refreshToken\": \"{{refreshToken}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-AUT-07-2 - Refresh after logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const assertCommonResponse = (expectedStatus, checkErrorMessage = false) => {",
+                  "  pm.test(\"Status code is \" + expectedStatus, () => {",
+                  "    pm.response.to.have.status(expectedStatus);",
+                  "  });",
+                  "",
+                  "  pm.test(\"Response time is under 1000ms\", () => {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "  });",
+                  "",
+                  "  if (checkErrorMessage) {",
+                  "    pm.test(\"Error response contains message string\", () => {",
+                  "      const body = pm.response.json();",
+                  "      pm.expect(body).to.be.an(\"object\");",
+                  "      pm.expect(body.message).to.be.a(\"string\").and.not.be.empty;",
+                  "    });",
+                  "  }",
+                  "};",
+                  "",
+                  "assertCommonResponse(401, true);",
+                  "",
+                  "pm.test(\"API-AUT-07 - Refresh with revoked token after logout returns 401\", () => {",
+                  "  pm.expect(pm.response.json().message).to.be.a(\"string\").and.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"refreshToken\": \"{{refreshToken}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "refresh"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-AUT-08 - Protected Route without token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const assertCommonResponse = (expectedStatus, checkErrorMessage = false) => {",
+                  "  pm.test(\"Status code is \" + expectedStatus, () => {",
+                  "    pm.response.to.have.status(expectedStatus);",
+                  "  });",
+                  "",
+                  "  pm.test(\"Response time is under 1000ms\", () => {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "  });",
+                  "",
+                  "  if (checkErrorMessage) {",
+                  "    pm.test(\"Error response contains message if body is present\", () => {",
+                  "      const rawText = pm.response.text().trim();",
+                  "      if (rawText) {",
+                  "        const body = JSON.parse(rawText);",
+                  "        pm.expect(body).to.be.an(\"object\");",
+                  "        pm.expect(body.message || body.title).to.be.a(\"string\").and.not.be.empty;",
+                  "      }",
+                  "    });",
+                  "  }",
+                  "};",
+                  "",
+                  "assertCommonResponse(401, false);",
+                  "",
+                  "pm.test(\"API-AUT-08 - Protected route rejects request without token\", () => {",
+                  "  pm.expect(pm.response.code).to.eql(401);",
+                  "  const rawText = pm.response.text().trim();",
+                  "  if (rawText) {",
+                  "    const body = JSON.parse(rawText);",
+                  "    if (body.message) {",
+                  "      pm.expect(body.message).to.be.a(\"string\").and.not.be.empty;",
+                  "    }",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/watchlist",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "watchlist"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-AUT-09 - Valid login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const assertCommonResponse = (expectedStatus, checkErrorMessage = false) => {",
+                  "  pm.test(\"Status code is \" + expectedStatus, () => {",
+                  "    pm.response.to.have.status(expectedStatus);",
+                  "  });",
+                  "",
+                  "  pm.test(\"Response time is under 1000ms\", () => {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "  });",
+                  "",
+                  "  if (checkErrorMessage) {",
+                  "    pm.test(\"Error response contains message string\", () => {",
+                  "      const body = pm.response.json();",
+                  "      pm.expect(body).to.be.an(\"object\");",
+                  "      pm.expect(body.message).to.be.a(\"string\").and.not.be.empty;",
+                  "    });",
+                  "  }",
+                  "};",
+                  "",
+                  "assertCommonResponse(200, false);",
+                  "",
+                  "const data = pm.response.json();",
+                  "",
+                  "pm.test(\"API-AUT-09 - Valid login returns token, refreshToken, and expiresAt\", () => {",
+                  "  pm.expect(data.token).to.be.a(\"string\").and.not.be.empty;",
+                  "  pm.expect(data.refreshToken).to.be.a(\"string\").and.not.be.empty;",
+                  "  pm.expect(data.expiresAt).to.be.a(\"string\").and.not.be.empty;",
+                  "});",
+                  "",
+                  "pm.environment.set(\"token\", data.token);",
+                  "pm.environment.set(\"refreshToken\", data.refreshToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"{{autEmail}}\",\r\n  \"password\": \"{{autPassword}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const assertCommonResponse = (expectedStatus, checkErrorMessage = false) => {",
+              "  pm.test(\"Status code is \" + expectedStatus, () => {",
+              "    pm.response.to.have.status(expectedStatus);",
+              "  });",
+              "",
+              "  pm.test(\"Response time is under 1000ms\", () => {",
+              "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+              "  });",
+              "",
+              "  if (checkErrorMessage) {",
+              "    pm.test(\"Error response contains message string\", () => {",
+              "      const body = pm.response.json();",
+              "      pm.expect(body).to.be.an(\"object\");",
+              "      pm.expect(body.message).to.be.a(\"string\").and.not.be.empty;",
+              "    });",
+              "  }",
+              "};"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Catalog (CAT)",
+      "item": [
+        {
+          "name": "API-CAT-01 - List cards without token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const assertCommonResponse = (expectedStatus, checkErrorMessage = false) => {",
+                  "  pm.test(\"Status code is \" + expectedStatus, () => {",
+                  "    pm.response.to.have.status(expectedStatus);",
+                  "  });",
+                  "",
+                  "  pm.test(\"Response time is under 1000ms\", () => {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "  });",
+                  "",
+                  "  if (checkErrorMessage) {",
+                  "    pm.test(\"Error response contains message string\", () => {",
+                  "      const body = pm.response.json();",
+                  "      pm.expect(body).to.be.an(\"object\");",
+                  "      pm.expect(body.message).to.be.a(\"string\").and.not.be.empty;",
+                  "    });",
+                  "  }",
+                  "};",
+                  "",
+                  "assertCommonResponse(200, false);",
+                  "",
+                  "const data = pm.response.json();",
+                  "",
+                  "pm.test(\"API-CAT-01 - Returns public paged catalog structure\", () => {",
+                  "  pm.expect(data.items).to.be.an(\"array\").and.not.be.empty;",
+                  "  pm.expect(data.page).to.be.a(\"number\");",
+                  "  pm.expect(data.pageSize).to.be.a(\"number\");",
+                  "  pm.expect(data.totalItems).to.be.a(\"number\").and.above(0);",
+                  "  pm.expect(data.totalPages).to.be.a(\"number\").and.above(0);",
+                  "",
+                  "  const first = data.items[0];",
+                  "  pm.expect(first.id).to.be.a(\"string\").and.not.be.empty;",
+                  "  pm.expect(first.name).to.be.a(\"string\").and.not.be.empty;",
+                  "});",
+                  "",
+                  "const targetRef = pm.environment.get(\"targetExternalRef\");",
+                  "const matchedCard = targetRef",
+                  "  ? data.items.find((c) => c.externalRef === targetRef)",
+                  "  : null;",
+                  "const chosenCard = matchedCard || data.items[0];",
+                  "",
+                  "pm.environment.set(\"cardId\", chosenCard.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cards",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cards"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-CAT-02-1 - Filter by overall",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const assertCommonResponse = (expectedStatus, checkErrorMessage = false) => {",
+                  "  pm.test(\"Status code is \" + expectedStatus, () => {",
+                  "    pm.response.to.have.status(expectedStatus);",
+                  "  });",
+                  "",
+                  "  pm.test(\"Response time is under 1000ms\", () => {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "  });",
+                  "",
+                  "  if (checkErrorMessage) {",
+                  "    pm.test(\"Error response contains message string\", () => {",
+                  "      const body = pm.response.json();",
+                  "      pm.expect(body).to.be.an(\"object\");",
+                  "      pm.expect(body.message).to.be.a(\"string\").and.not.be.empty;",
+                  "    });",
+                  "  }",
+                  "};",
+                  "",
+                  "assertCommonResponse(200, false);",
+                  "",
+                  "const data = pm.response.json();",
+                  "const minOverall = Number(pm.request.url.query.get(\"overall\"));",
+                  "",
+                  "pm.test(\"API-CAT-02 - Returned items match applied filters\", () => {",
+                  "  pm.expect(data.items).to.be.an(\"array\");",
+                  "  data.items.forEach((item) => {",
+                  "    if (minOverall > 0) {",
+                  "      pm.expect(item.overall).to.be.at.least(minOverall);",
+                  "    }",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cards?overall=90",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cards"
+              ],
+              "query": [
+                {
+                  "key": "overall",
+                  "value": "90"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-CAT-02-2 - Filter by overall & position",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const assertCommonResponse = (expectedStatus, checkErrorMessage = false) => {",
+                  "  pm.test(\"Status code is \" + expectedStatus, () => {",
+                  "    pm.response.to.have.status(expectedStatus);",
+                  "  });",
+                  "",
+                  "  pm.test(\"Response time is under 1000ms\", () => {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "  });",
+                  "",
+                  "  if (checkErrorMessage) {",
+                  "    pm.test(\"Error response contains message string\", () => {",
+                  "      const body = pm.response.json();",
+                  "      pm.expect(body).to.be.an(\"object\");",
+                  "      pm.expect(body.message).to.be.a(\"string\").and.not.be.empty;",
+                  "    });",
+                  "  }",
+                  "};",
+                  "",
+                  "assertCommonResponse(200, false);",
+                  "",
+                  "const data = pm.response.json();",
+                  "const minOverall = Number(pm.request.url.query.get(\"overall\") || 0);",
+                  "const expectedPosition = pm.request.url.query.get(\"position\");",
+                  "",
+                  "pm.test(\"API-CAT-02 - Returned items match applied filters\", () => {",
+                  "  pm.expect(data.items).to.be.an(\"array\");",
+                  "  data.items.forEach((item) => {",
+                  "    if (minOverall > 0) {",
+                  "      pm.expect(item.overall).to.be.at.least(minOverall);",
+                  "    }",
+                  "    if (expectedPosition) {",
+                  "      pm.expect(item.position).to.eql(expectedPosition);",
+                  "    }",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cards?overall=90&position=ST",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cards"
+              ],
+              "query": [
+                {
+                  "key": "overall",
+                  "value": "90"
+                },
+                {
+                  "key": "position",
+                  "value": "ST"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-CAT-02-3 - Filter by overall & position & rarity",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const assertCommonResponse = (expectedStatus, checkErrorMessage = false) => {",
+                  "  pm.test(\"Status code is \" + expectedStatus, () => {",
+                  "    pm.response.to.have.status(expectedStatus);",
+                  "  });",
+                  "",
+                  "  pm.test(\"Response time is under 1000ms\", () => {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "  });",
+                  "",
+                  "  if (checkErrorMessage) {",
+                  "    pm.test(\"Error response contains message string\", () => {",
+                  "      const body = pm.response.json();",
+                  "      pm.expect(body).to.be.an(\"object\");",
+                  "      pm.expect(body.message).to.be.a(\"string\").and.not.be.empty;",
+                  "    });",
+                  "  }",
+                  "};",
+                  "",
+                  "assertCommonResponse(200, false);",
+                  "",
+                  "const data = pm.response.json();",
+                  "const minOverall = Number(pm.request.url.query.get(\"overall\") || 0);",
+                  "const expectedPosition = pm.request.url.query.get(\"position\");",
+                  "const expectedRarity = pm.request.url.query.get(\"rarity\");",
+                  "",
+                  "pm.test(\"API-CAT-02 - Returned items match applied filters\", () => {",
+                  "  pm.expect(data.items).to.be.an(\"array\");",
+                  "  data.items.forEach((item) => {",
+                  "    if (minOverall > 0) {",
+                  "      pm.expect(item.overall).to.be.at.least(minOverall);",
+                  "    }",
+                  "    if (expectedPosition) {",
+                  "      pm.expect(item.position).to.eql(expectedPosition);",
+                  "    }",
+                  "    if (expectedRarity) {",
+                  "      pm.expect(item.rarity).to.eql(expectedRarity);",
+                  "    }",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cards?overall=90&position=ST&rarity=Icon",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cards"
+              ],
+              "query": [
+                {
+                  "key": "overall",
+                  "value": "90"
+                },
+                {
+                  "key": "position",
+                  "value": "ST"
+                },
+                {
+                  "key": "rarity",
+                  "value": "Icon"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-CAT-02-4 - Filter by name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const assertCommonResponse = (expectedStatus, checkErrorMessage = false) => {",
+                  "  pm.test(\"Status code is \" + expectedStatus, () => {",
+                  "    pm.response.to.have.status(expectedStatus);",
+                  "  });",
+                  "",
+                  "  pm.test(\"Response time is under 1000ms\", () => {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "  });",
+                  "",
+                  "  if (checkErrorMessage) {",
+                  "    pm.test(\"Error response contains message string\", () => {",
+                  "      const body = pm.response.json();",
+                  "      pm.expect(body).to.be.an(\"object\");",
+                  "      pm.expect(body.message).to.be.a(\"string\").and.not.be.empty;",
+                  "    });",
+                  "  }",
+                  "};",
+                  "",
+                  "assertCommonResponse(200, false);",
+                  "",
+                  "const data = pm.response.json();",
+                  "const expectedName = pm.request.url.query.get(\"name\");",
+                  "",
+                  "pm.test(\"API-CAT-02 - Returned items match applied filters\", () => {",
+                  "  pm.expect(data.items).to.be.an(\"array\");",
+                  "  data.items.forEach((item) => {",
+                  "    if (expectedName) {",
+                  "      pm.expect(item.name.toLowerCase()).to.include(expectedName.toLowerCase());",
+                  "    }",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cards?name=Harry Kane",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cards"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "Harry Kane"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-CAT-02-5 - Filter by name & overall & position & rarity",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const assertCommonResponse = (expectedStatus, checkErrorMessage = false) => {",
+                  "  pm.test(\"Status code is \" + expectedStatus, () => {",
+                  "    pm.response.to.have.status(expectedStatus);",
+                  "  });",
+                  "",
+                  "  pm.test(\"Response time is under 1000ms\", () => {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "  });",
+                  "",
+                  "  if (checkErrorMessage) {",
+                  "    pm.test(\"Error response contains message string\", () => {",
+                  "      const body = pm.response.json();",
+                  "      pm.expect(body).to.be.an(\"object\");",
+                  "      pm.expect(body.message).to.be.a(\"string\").and.not.be.empty;",
+                  "    });",
+                  "  }",
+                  "};",
+                  "",
+                  "assertCommonResponse(200, false);",
+                  "",
+                  "const data = pm.response.json();",
+                  "const minOverall = Number(pm.request.url.query.get(\"overall\") || 0);",
+                  "const expectedPosition = pm.request.url.query.get(\"position\");",
+                  "const expectedRarity = pm.request.url.query.get(\"rarity\");",
+                  "const expectedName = pm.request.url.query.get(\"name\");",
+                  "",
+                  "pm.test(\"API-CAT-02 - Returned items match applied filters\", () => {",
+                  "  pm.expect(data.items).to.be.an(\"array\");",
+                  "  data.items.forEach((item) => {",
+                  "    if (minOverall > 0) {",
+                  "      pm.expect(item.overall).to.be.at.least(minOverall);",
+                  "    }",
+                  "    if (expectedPosition) {",
+                  "      pm.expect(item.position).to.eql(expectedPosition);",
+                  "    }",
+                  "    if (expectedRarity) {",
+                  "      pm.expect(item.rarity).to.eql(expectedRarity);",
+                  "    }",
+                  "    if (expectedName) {",
+                  "      pm.expect(item.name.toLowerCase()).to.include(expectedName.toLowerCase());",
+                  "    }",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cards?name=Harry Kane&overall=90&position=ST&rarity=Gold Rare",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cards"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "Harry Kane"
+                },
+                {
+                  "key": "overall",
+                  "value": "90"
+                },
+                {
+                  "key": "position",
+                  "value": "ST"
+                },
+                {
+                  "key": "rarity",
+                  "value": "Gold Rare"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-CAT-03 - Pagination pages 1 and 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const assertCommonResponse = (expectedStatus, checkErrorMessage = false) => {",
+                  "  pm.test(\"Status code is \" + expectedStatus, () => {",
+                  "    pm.response.to.have.status(expectedStatus);",
+                  "  });",
+                  "",
+                  "  pm.test(\"Response time is under 1000ms\", () => {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "  });",
+                  "",
+                  "  if (checkErrorMessage) {",
+                  "    pm.test(\"Error response contains message string\", () => {",
+                  "      const body = pm.response.json();",
+                  "      pm.expect(body).to.be.an(\"object\");",
+                  "      pm.expect(body.message).to.be.a(\"string\").and.not.be.empty;",
+                  "    });",
+                  "  }",
+                  "};",
+                  "",
+                  "assertCommonResponse(200, false);",
+                  "",
+                  "const page1 = pm.response.json();",
+                  "const baseUrl = pm.environment.get(\"baseUrl\");",
+                  "",
+                  "pm.test(\"API-CAT-03 - Page 1 has consistent pagination metadata and sorted names\", () => {",
+                  "  pm.expect(page1.items).to.be.an(\"array\").and.not.be.empty;",
+                  "  pm.expect(page1.items.length).to.be.at.most(10);",
+                  "  pm.expect(page1.totalPages).to.eql(Math.ceil(page1.totalItems / 10));",
+                  "",
+                  "  const names = page1.items.map((i) => i.name);",
+                  "  const sortedNames = [...names].sort((a, b) => a.localeCompare(b));",
+                  "  pm.expect(names).to.eql(sortedNames);",
+                  "});",
+                  "",
+                  "pm.test(\"API-CAT-03 - Page 2 returns distinct items from page 1\", (done) => {",
+                  "  pm.sendRequest(`${baseUrl}/api/cards?page=2&pageSize=10`, (err, res) => {",
+                  "    pm.expect(err).to.be.null;",
+                  "    pm.expect(res.code).to.eql(200);",
+                  "",
+                  "    const page2 = res.json();",
+                  "    const page1Ids = new Set(page1.items.map((i) => i.id));",
+                  "    const hasOverlap = page2.items.some((i) => page1Ids.has(i.id));",
+                  "",
+                  "    pm.expect(hasOverlap).to.be.false;",
+                  "    done();",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cards?page=1&pageSize=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cards"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-CAT-04 - Invalid pagination paramaters",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const assertCommonResponse = (expectedStatus, checkErrorMessage = false) => {",
+                  "  pm.test(\"Status code is \" + expectedStatus, () => {",
+                  "    pm.response.to.have.status(expectedStatus);",
+                  "  });",
+                  "",
+                  "  pm.test(\"Response time is under 1000ms\", () => {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "  });",
+                  "",
+                  "  if (checkErrorMessage) {",
+                  "    pm.test(\"Error response contains message string\", () => {",
+                  "      const body = pm.response.json();",
+                  "      pm.expect(body).to.be.an(\"object\");",
+                  "      pm.expect(body.message).to.be.a(\"string\").and.not.be.empty;",
+                  "    });",
+                  "  }",
+                  "};",
+                  "",
+                  "assertCommonResponse(400, false);",
+                  "",
+                  "const baseUrl = pm.environment.get(\"baseUrl\");",
+                  "const invalidQueries = [",
+                  "  \"pageSize=0\",",
+                  "  \"pageSize=101\",",
+                  "  \"page=0\"",
+                  "];",
+                  "",
+                  "pm.test(\"API-CAT-04 - Rejects pageSize=0, pageSize=101, and page=0 with 400\", (done) => {",
+                  "  let index = 0;",
+                  "",
+                  "  const checkNext = () => {",
+                  "    if (index >= invalidQueries.length) {",
+                  "      done();",
+                  "      return;",
+                  "    }",
+                  "    const qs = invalidQueries[index++];",
+                  "    pm.sendRequest(`${baseUrl}/api/cards?${qs}`, (err, res) => {",
+                  "      pm.expect(err).to.be.null;",
+                  "      pm.expect(res.code, `Expected 400 for ${qs}`).to.eql(400);",
+                  "      checkNext();",
+                  "    });",
+                  "  };",
+                  "",
+                  "  checkNext();",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cards?pageSize=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cards"
+              ],
+              "query": [
+                {
+                  "key": "pageSize",
+                  "value": "0"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API-CAT-05 - Get card by ID (valid and non-existent GUID)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const assertCommonResponse = (expectedStatus, checkErrorMessage = false) => {",
+                  "  pm.test(\"Status code is \" + expectedStatus, () => {",
+                  "    pm.response.to.have.status(expectedStatus);",
+                  "  });",
+                  "",
+                  "  pm.test(\"Response time is under 1000ms\", () => {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "  });",
+                  "",
+                  "  if (checkErrorMessage) {",
+                  "    pm.test(\"Error response contains message string\", () => {",
+                  "      const body = pm.response.json();",
+                  "      pm.expect(body).to.be.an(\"object\");",
+                  "      pm.expect(body.message).to.be.a(\"string\").and.not.be.empty;",
+                  "    });",
+                  "  }",
+                  "};",
+                  "",
+                  "assertCommonResponse(200, false);",
+                  "",
+                  "const card = pm.response.json();",
+                  "const token = pm.environment.get(\"token\");",
+                  "const baseUrl = pm.environment.get(\"baseUrl\");",
+                  "const emptyGuid = \"00000000-0000-0000-0000-000000000000\";",
+                  "",
+                  "pm.test(\"API-CAT-05 - Returns card details for valid ID\", () => {",
+                  "  pm.expect(card.id).to.eql(pm.environment.get(\"cardId\"));",
+                  "  pm.expect(card.name).to.be.a(\"string\").and.not.be.empty;",
+                  "  pm.expect(card.overall).to.be.a(\"number\");",
+                  "  pm.expect(card.position).to.be.a(\"string\").and.not.be.empty;",
+                  "});",
+                  "",
+                  "pm.test(\"API-CAT-05 - Returns 404 for non-existent GUID\", (done) => {",
+                  "  pm.sendRequest(",
+                  "    {",
+                  "      url: `${baseUrl}/api/cards/${emptyGuid}`,",
+                  "      method: \"GET\",",
+                  "      header: { Authorization: `Bearer ${token}` }",
+                  "    },",
+                  "    (err, res) => {",
+                  "      pm.expect(err).to.be.null;",
+                  "      pm.expect(res.code).to.eql(404);",
+                  "      done();",
+                  "    }",
+                  "  );",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/cards/{{cardId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "cards",
+                "{{cardId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Preços (PRC)",
+      "item": []
+    },
+    {
+      "name": "Watchlist (WL)",
+      "item": []
+    },
+    {
+      "name": "Alertas (ALT)",
+      "item": []
+    },
+    {
+      "name": "Isolamento (ISO)",
+      "item": []
+    },
+    {
+      "name": "Saúde (HLT)",
+      "item": []
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "refreshToken",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "username",
+      "value": ""
+    },
+    {
+      "key": "cardId",
+      "value": ""
+    },
+    {
+      "key": "watchlistId",
+      "value": ""
+    },
+    {
+      "key": "tradeId",
+      "value": ""
+    },
+    {
+      "key": "alertId",
+      "value": ""
+    },
+    {
+      "key": "userBToken",
+      "value": ""
+    },
+    {
+      "key": "userBRfreshToken",
+      "value": ""
+    }
+  ]
+}
