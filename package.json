@@ -1,0 +1,15 @@
+{
+  "name": "fc-trade-manager-api-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Postman/Newman API suite for FC Trade Manager",
+  "scripts": {
+    "test": "newman run collections/FC_Trade_Manager_-_API_Suite_v2.postman_collection.json -e environments/FC_Trade_Manager_-_Local_Test.postman_environment.json --timeout-script 120000 -r cli,junit,htmlextra --reporter-junit-export reports/junit.xml --reporter-htmlextra-export reports/report.html",
+    "test:seeded": "npm test -- --env-var seeded=true",
+    "test:folder": "npm test -- --folder"
+  },
+  "devDependencies": {
+    "newman": "^6.2.3",
+    "newman-reporter-htmlextra": "^1.23.1"
+  }
+}
